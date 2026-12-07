@@ -90,6 +90,7 @@ private class DashboardViewModel(private val grafo: AppGraph) : ViewModel() {
 fun DashboardScreen(
     onAbrirFactura: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onEmitir: () -> Unit = {},
 ) {
     val grafo = LocalGrafo.current
     val vm: DashboardViewModel = viewModel { DashboardViewModel(grafo) }
@@ -106,7 +107,7 @@ fun DashboardScreen(
             modifier = Modifier.fillMaxWidth().weight(1f),
             onReintentar = { vm.cargar() },
         ) { datos ->
-            ContenidoDashboard(datos = datos, vm = vm, onAbrirFactura = onAbrirFactura)
+            ContenidoDashboard(datos = datos, vm = vm, onAbrirFactura = onAbrirFactura, onEmitir = onEmitir)
         }
     }
 }
@@ -118,6 +119,7 @@ private fun ContenidoDashboard(
     datos: EstadisticasResponse,
     vm: DashboardViewModel,
     onAbrirFactura: (String) -> Unit,
+    onEmitir: () -> Unit,
 ) {
     val resumen = datos.resumen
     val sinFacturas = resumen == null || (resumen.facturas ?: 0) <= 0
@@ -132,8 +134,8 @@ private fun ContenidoDashboard(
             Box(modifier = Modifier.fillMaxWidth().height(260.dp)) {
                 Vacio(
                     mensaje = "Aún no has emitido facturas",
-                    textoAccion = "Actualizar",
-                    onAccion = { vm.cargar() },
+                    textoAccion = "Emitir factura",
+                    onAccion = onEmitir,
                 )
             }
         } else {

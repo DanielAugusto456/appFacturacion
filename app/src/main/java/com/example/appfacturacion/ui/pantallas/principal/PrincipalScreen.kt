@@ -125,7 +125,11 @@ fun PrincipalScreen(
             modifier = Modifier.padding(interno).fillMaxSize(),
         ) {
             composable(Pestanas.DASHBOARD) {
-                DashboardScreen(onAbrirFactura = onAbrirFactura, modifier = Modifier.fillMaxSize())
+                DashboardScreen(
+                    onAbrirFactura = onAbrirFactura,
+                    onEmitir = onEmitir,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
             composable(Pestanas.FACTURAS) {
                 FacturasScreen(
