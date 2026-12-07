@@ -1,6 +1,16 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+// Firma de release: credenciales en keystore.properties (fuera de git).
+val archivoFirma = rootProject.file("keystore.properties")
+val propsFirma = Properties().apply {
+    if (archivoFirma.exists()) {
+        archivoFirma.inputStream().use { load(it) }
+    }
 }
 
 android {
@@ -23,6 +33,16 @@ android {
         release {
             optimization {
                 enable = false
+            }
+            signingConfig = if (archivoFirma.exists()) {
+                signingConfigs.create("release") {
+                    storeFile = rootProject.file(propsFirma.getProperty("storeFile", "keystore/app-release.jks"))
+                    storePassword = propsFirma.getProperty("storePassword")
+                    keyAlias = propsFirma.getProperty("keyAlias")
+                    keyPassword = propsFirma.getProperty("keyPassword")
+                }
+            } else {
+                signingConfigs.getByName("debug")
             }
         }
     }
