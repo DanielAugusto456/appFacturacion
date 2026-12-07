@@ -136,7 +136,7 @@ fun AppRoot() {
             arguments = listOf(navArgument("id") { type = NavType.StringType }),
         ) { entrada ->
             ClienteFormScreen(
-                clienteId = entrada.arguments?.getString("id"),
+                clienteId = entrada.arguments?.getString("id")?.takeIf { it != Rutas.NUEVO },
                 onListo = { nav.popBackStack() },
             )
         }
@@ -146,7 +146,7 @@ fun AppRoot() {
             arguments = listOf(navArgument("id") { type = NavType.StringType }),
         ) { entrada ->
             ProductoFormScreen(
-                productoId = entrada.arguments?.getString("id"),
+                productoId = entrada.arguments?.getString("id")?.takeIf { it != Rutas.NUEVO },
                 onListo = { nav.popBackStack() },
             )
         }
@@ -166,7 +166,7 @@ fun AppRoot() {
             arguments = listOf(navArgument("id") { type = NavType.StringType }),
         ) { entrada ->
             ForoPreguntaScreen(
-                preguntaId = entrada.arguments?.getString("id"),
+                preguntaId = entrada.arguments?.getString("id")?.takeIf { it != Rutas.NUEVA },
                 onVolver = { nav.popBackStack() },
             )
         }
