@@ -432,3 +432,68 @@ data class RespuestaCreadaResponse(
     @SerializedName("mensaje") val mensaje: String? = null,
     @SerializedName("respuesta") val respuesta: RespuestaDto? = null,
 )
+
+/* ================================ Borradores ================================ */
+
+data class BorradorDto(
+    @SerializedName("id") val id: String? = null,
+    @SerializedName("nombre") val nombre: String? = null,
+    @SerializedName("tipo_ecf") val tipoEcf: String? = null,
+    @SerializedName("cliente_id") val clienteId: String? = null,
+    @SerializedName("rnc_receptor") val rncReceptor: String? = null,
+    @SerializedName("razon_social_receptor") val razonSocialReceptor: String? = null,
+    @SerializedName("direccion_receptor") val direccionReceptor: String? = null,
+    @SerializedName("items") val items: List<ItemFacturaDto>? = null,
+    @SerializedName("latitud") val latitud: Double? = null,
+    @SerializedName("longitud") val longitud: Double? = null,
+    @SerializedName("tipo_pago") val tipoPago: Int? = null,
+    @SerializedName("forma_pago") val formaPago: Int? = null,
+    @SerializedName("notas") val notas: String? = null,
+    @SerializedName("total") val total: Double? = null,
+    @SerializedName("calculo") val calculo: CalcularDto? = null,
+    /** true si tiene tipo e-CF y items válidos (listo para emitir). */
+    @SerializedName("completo") val completo: Boolean? = null,
+    @SerializedName("error_calculo") val errorCalculo: String? = null,
+    @SerializedName("creado") val creado: String? = null,
+    @SerializedName("actualizado") val actualizado: String? = null,
+)
+
+data class ListaBorradoresResponse(
+    @SerializedName("ok") val ok: Boolean? = null,
+    @SerializedName("total") val total: Int? = null,
+    @SerializedName("pagina") val pagina: Int? = null,
+    @SerializedName("por_pagina") val porPagina: Int? = null,
+    @SerializedName("borradores") val borradores: List<BorradorDto>? = null,
+)
+
+data class BorradorResponse(
+    @SerializedName("ok") val ok: Boolean? = null,
+    @SerializedName("mensaje") val mensaje: String? = null,
+    @SerializedName("borrador") val borrador: BorradorDto? = null,
+)
+
+/* ================================== Tasas ================================== */
+
+data class TasaDto(
+    @SerializedName("moneda") val moneda: String? = null,
+    @SerializedName("nombre") val nombre: String? = null,
+    @SerializedName("dop_por_unidad") val dopPorUnidad: Double? = null,
+    @SerializedName("unidad_por_dop") val unidadPorDop: Double? = null,
+)
+
+data class ConversionDto(
+    @SerializedName("monto") val monto: Double? = null,
+    @SerializedName("de") val de: String? = null,
+    @SerializedName("a") val a: String? = null,
+    @SerializedName("resultado") val resultado: Double? = null,
+    @SerializedName("tasa") val tasa: Double? = null,
+)
+
+data class TasasResponse(
+    @SerializedName("ok") val ok: Boolean? = null,
+    @SerializedName("base") val base: String? = null,
+    @SerializedName("actualizado") val actualizado: String? = null,
+    @SerializedName("fuente") val fuente: String? = null,
+    @SerializedName("tasas") val tasas: List<TasaDto>? = null,
+    @SerializedName("conversion") val conversion: ConversionDto? = null,
+)

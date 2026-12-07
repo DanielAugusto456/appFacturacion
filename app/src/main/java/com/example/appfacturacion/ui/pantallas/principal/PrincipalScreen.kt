@@ -66,6 +66,7 @@ fun PrincipalScreen(
     onAbrirPregunta: (String?) -> Unit,
     onPerfil: () -> Unit,
     modifier: Modifier = Modifier,
+    onEditarBorrador: (String) -> Unit = {},
 ) {
     val navInterno = rememberNavController()
     val entrada by navInterno.currentBackStackEntryAsState()
@@ -135,6 +136,7 @@ fun PrincipalScreen(
                 FacturasScreen(
                     onAbrirFactura = onAbrirFactura,
                     onEmitir = onEmitir,
+                    onEditarBorrador = onEditarBorrador,
                     modifier = Modifier.fillMaxSize(),
                 )
             }

@@ -92,6 +92,7 @@ fun AppRoot() {
                 onAbrirNoticia = { nav.navigate(Rutas.noticia(it)) },
                 onAbrirPregunta = { nav.navigate(Rutas.pregunta(it)) },
                 onPerfil = { nav.navigate(Rutas.PERFIL) },
+                onEditarBorrador = { nav.navigate(Rutas.emitirBorrador(it)) },
             )
         }
 
@@ -105,6 +106,17 @@ fun AppRoot() {
 
         composable(Rutas.EMITIR) {
             EmisionScreen(
+                onEmitida = { id -> nav.ir(Rutas.factura(id)) },
+                onCancelar = { nav.popBackStack() },
+            )
+        }
+
+        composable(
+            route = Rutas.EMITIR_BORRADOR,
+            arguments = listOf(navArgument("borradorId") { type = NavType.StringType }),
+        ) { entrada ->
+            EmisionScreen(
+                borradorId = entrada.arguments?.getString("borradorId"),
                 onEmitida = { id -> nav.ir(Rutas.factura(id)) },
                 onCancelar = { nav.popBackStack() },
             )

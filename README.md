@@ -11,8 +11,8 @@ entorno de pruebas **TesteCF** de la DGII.
 | I | Cuenta y sesión | `ui/pantallas/auth/`, `ui/pantallas/perfil/` — registro, login, clave temporal, cambio de clave, foto de perfil (cámara/galería), logout |
 | II | Clientes y productos + consulta RNC DGII | `ui/pantallas/clientes/`, `ui/pantallas/productos/` — CRUD con búsqueda, paginación y `GET /rnc/{rnc}` |
 | III | Emitir factura 31/32 con GPS real | `ui/pantallas/facturas/EmisionScreen.kt` — cálculo previo (`/facturas/calcular`), GPS real, confirmación y polling de estado cada 3 s |
-| IV | Mis facturas | `ui/pantallas/facturas/FacturasScreen.kt` — lista paginada, mapa con marcadores (osmdroid), detalle con PDF y compartir |
-| V | Dashboard | `ui/pantallas/dashboard/DashboardScreen.kt` — resumen y gráficos dibujados con Canvas |
+| IV | Mis facturas | `ui/pantallas/facturas/FacturasScreen.kt` — lista paginada, mapa con marcadores (osmdroid), **borradores** (guardar, editar, emitir y proforma PDF), detalle con PDF y compartir |
+| V | Dashboard | `ui/pantallas/dashboard/DashboardScreen.kt` — resumen, gráficos dibujados con Canvas y **tasas de cambio** (`GET /tasas`) |
 | VI | Foto, adjuntos y nota de crédito | adjuntos en `FacturaDetalleScreen.kt`, nota de crédito en `NotaCreditoScreen.kt` |
 | VII | Contenido y comunidad | `ui/pantallas/comunidad/` — noticias, videos y foro |
 | VIII | Calidad y presentación | este README, tema propio, ícono del equipo, validaciones y mensajes de error claros |

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,13 +38,19 @@ import com.example.appfacturacion.core.net.ApiResult
 import com.example.appfacturacion.core.net.apiCall
 import com.example.appfacturacion.core.util.estadoDgii
 import com.example.appfacturacion.core.util.fechaCorta
+import com.example.appfacturacion.core.util.fechaHora
 import com.example.appfacturacion.core.util.moneda
+import com.example.appfacturacion.core.util.monto
 import com.example.appfacturacion.data.api.ApiService
 import com.example.appfacturacion.data.model.EstadisticasResponse
 import com.example.appfacturacion.data.model.FacturaDto
 import com.example.appfacturacion.data.model.ResumenDto
 import com.example.appfacturacion.data.model.SerieDto
+import com.example.appfacturacion.data.model.TasasResponse
 import com.example.appfacturacion.ui.LocalGrafo
+import com.example.appfacturacion.ui.components.Aviso
+import com.example.appfacturacion.ui.components.AvisoTipo
+import com.example.appfacturacion.ui.components.BotonSecundario
 import com.example.appfacturacion.ui.components.ChipEstado
 import com.example.appfacturacion.ui.components.ErrorEnLinea
 import com.example.appfacturacion.ui.components.EstadoPantalla
@@ -64,13 +72,28 @@ private class DashboardViewModel(private val grafo: AppGraph) : ViewModel() {
     var recientes by mutableStateOf<UiState<List<FacturaDto>>>(UiState.Cargando)
         private set
 
+    /** Tasas de cambio: estado propio para no bloquear el resto del dashboard. */
+    var tasas by mutableStateOf<UiState<TasasResponse>?>(null)
+        private set
+
     fun cargar() {
         estado = UiState.Cargando
         cargarRecientes()
+        cargarTasas()
         viewModelScope.launch {
             when (val r = apiCall { api.estadisticas() }) {
                 is ApiResult.Failure -> estado = UiState.Error(r.error)
                 is ApiResult.Success -> estado = UiState.Listo(r.data)
+            }
+        }
+    }
+
+    fun cargarTasas() {
+        tasas = UiState.Cargando
+        viewModelScope.launch {
+            when (val r = apiCall { api.tasas() }) {
+                is ApiResult.Failure -> tasas = UiState.Error(r.error)
+                is ApiResult.Success -> tasas = UiState.Listo(r.data)
             }
         }
     }
@@ -138,6 +161,8 @@ private fun ContenidoDashboard(
                     onAccion = onEmitir,
                 )
             }
+            Spacer(Modifier.height(16.dp))
+            TarjetaTasas(vm = vm)
         } else {
             TarjetasResumen(resumen!!)
             Spacer(Modifier.height(16.dp))
@@ -147,6 +172,8 @@ private fun ContenidoDashboard(
                 Spacer(Modifier.height(12.dp))
                 GraficoPorEstado(porEstado = estados)
             }
+            Spacer(Modifier.height(16.dp))
+            TarjetaTasas(vm = vm)
             Spacer(Modifier.height(16.dp))
             TituloSeccion("Facturas recientes")
             SeccionRecientes(vm = vm, onAbrirFactura = onAbrirFactura)
@@ -186,6 +213,137 @@ private fun TarjetaResumen(etiqueta: String, valor: String, modifier: Modifier =
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/* ------------------------------ Tasas de cambio ------------------------------ */
+
+/** Tarjeta con las tasas referenciales del día; tiene su propio estado de carga. */
+@Composable
+private fun TarjetaTasas(vm: DashboardViewModel) {
+    when (val t = vm.tasas) {
+        null -> Unit
+
+        UiState.Cargando -> TarjetaContenido {
+            Column(Modifier.padding(12.dp)) {
+                Text(
+                    text = "Tasas de cambio",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = "Cargando tasas…",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        is UiState.Error -> TarjetaContenido {
+            Column(Modifier.padding(12.dp)) {
+                Text(
+                    text = "Tasas de cambio",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "No se pudieron cargar las tasas",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                Spacer(Modifier.height(8.dp))
+                BotonSecundario(
+                    texto = "Reintentar",
+                    onClick = { vm.cargarTasas() },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        is UiState.Listo -> TarjetaTasasContenido(datos = t.datos)
+    }
+}
+
+@Composable
+private fun TarjetaTasasContenido(datos: TasasResponse) {
+    val monedaBase = datos.base?.takeIf { it.isNotBlank() } ?: "DOP"
+    val lista = datos.tasas.orEmpty()
+
+    TarjetaContenido {
+        Column(Modifier.padding(12.dp)) {
+            Text(
+                text = "Tasas de cambio",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(8.dp))
+
+            if (lista.isEmpty()) {
+                Text(
+                    text = "No hay tasas disponibles por ahora.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                lista.forEach { tasa ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = tasa.moneda ?: "—",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            tasa.nombre?.takeIf { it.isNotBlank() }?.let {
+                                Text(
+                                    text = it,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "1 ${tasa.moneda ?: "—"} = ${tasa.dopPorUnidad.monto()} $monedaBase",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                        )
+                    }
+                }
+            }
+
+            datos.conversion?.let { conversion ->
+                Spacer(Modifier.height(6.dp))
+                Aviso(
+                    texto = "Conversión: ${conversion.monto.monto()} ${conversion.de ?: "—"}" +
+                        " = ${conversion.resultado.monto()} ${conversion.a ?: monedaBase}",
+                    tipo = AvisoTipo.INFO,
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Actualizado: ${datos.actualizado.fechaHora()}" +
+                    (datos.fuente?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

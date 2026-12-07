@@ -230,6 +230,64 @@ private class EmisionViewModel(private val grafo: AppGraph) : ViewModel() {
         ubicacionError = motivo
     }
 
+    /** Valor inicial de la ubicación cuando el borrador ya la trae guardada. */
+    fun ubicacionInicial(punto: Punto) {
+        if (ubicacion == null) ubicacion = punto
+    }
+
+    /* --------------------------- Borradores (edición) --------------------------- */
+
+    var borrador by mutableStateOf<BorradorDto?>(null)
+        private set
+    var cargandoBorrador by mutableStateOf(false)
+        private set
+    var errorBorrador by mutableStateOf<ApiError?>(null)
+        private set
+
+    var guardando by mutableStateOf(false)
+        private set
+    var errorGuardado by mutableStateOf<ApiError?>(null)
+        private set
+    var guardadoMensaje by mutableStateOf<String?>(null)
+        private set
+
+    /** Carga el borrador existente para rellenar el formulario. Nunca reintenta solo. */
+    fun cargarBorrador(id: String) {
+        cargandoBorrador = true
+        errorBorrador = null
+        viewModelScope.launch {
+            when (val r = apiCall { api.borrador(id) }) {
+                is ApiResult.Failure -> errorBorrador = r.error
+                is ApiResult.Success -> borrador = r.data.borrador ?: borrador
+            }
+            cargandoBorrador = false
+        }
+    }
+
+    /** Crea (id == null) o actualiza el borrador con los datos del formulario. */
+    fun guardarBorrador(id: String?, req: BorradorNuevoReq, mensajeExito: String) {
+        guardando = true
+        errorGuardado = null
+        guardadoMensaje = null
+        viewModelScope.launch {
+            when (val r = apiCall {
+                if (id == null) api.crearBorrador(req) else api.actualizarBorrador(id, req)
+            }) {
+                is ApiResult.Failure -> errorGuardado = r.error
+                is ApiResult.Success -> {
+                    r.data.borrador?.let { borrador = it }
+                    guardadoMensaje = mensajeExito
+                }
+            }
+            guardando = false
+        }
+    }
+
+    fun limpiarMensajesGuardado() {
+        guardadoMensaje = null
+        errorGuardado = null
+    }
+
     suspend fun consultarEstado(id: String): ApiResult<EstadoDgiiResponse> {
         val r = apiCall { api.estadoFactura(id) }
         when (r) {
@@ -519,6 +577,7 @@ fun EmisionScreen(
     onEmitida: (String) -> Unit,
     onCancelar: () -> Unit,
     modifier: Modifier = Modifier,
+    borradorId: String? = null,
 ) {
     val grafo = LocalGrafo.current
     val vm: EmisionViewModel = viewModel { EmisionViewModel(grafo) }
@@ -529,11 +588,64 @@ fun EmisionScreen(
     var cliente by remember { mutableStateOf<ClienteDto?>(null) }
     var rnc by rememberSaveable { mutableStateOf("") }
     var razonSocial by rememberSaveable { mutableStateOf("") }
+    var direccionGuardada by remember { mutableStateOf<String?>(null) }
+    var notas by rememberSaveable { mutableStateOf("") }
+    var nombreBorrador by rememberSaveable { mutableStateOf("") }
+    var borradorAplicado by remember { mutableStateOf(false) }
+    var guardadoReciente by remember { mutableStateOf(false) }
     val lineas = remember { mutableStateListOf(LineaForm()) }
     var mostrarClientes by remember { mutableStateOf(false) }
     var buscadorClientes by remember { mutableStateOf("") }
     var errorForm by remember { mutableStateOf<String?>(null) }
     var solicitudPermiso by remember { mutableStateOf(false) }
+
+    // Modo edición: carga el borrador guardado al entrar.
+    LaunchedEffect(borradorId) {
+        borradorId?.let { vm.cargarBorrador(it) }
+    }
+
+    // Rellena el formulario con los datos del borrador (solo una vez, y cuando
+    // el catálogo de productos ya cargó para poder emparejar los identificadores).
+    val borradorCargado = vm.borrador
+    LaunchedEffect(borradorCargado, vm.cargandoProductos, vm.cargandoClientes) {
+        val b = borradorCargado ?: return@LaunchedEffect
+        if (borradorAplicado || vm.cargandoProductos || vm.cargandoClientes) return@LaunchedEffect
+        borradorAplicado = true
+        b.tipoEcf?.let { tipo = it }
+        rnc = b.rncReceptor.orEmpty()
+        razonSocial = b.razonSocialReceptor.orEmpty()
+        direccionGuardada = b.direccionReceptor
+        notas = b.notas.orEmpty()
+        cliente = b.clienteId?.let { id -> vm.clientes.firstOrNull { it.id == id } }
+        b.latitud?.let { lat ->
+            b.longitud?.let { lon -> vm.ubicacionInicial(Punto(lat, lon)) }
+        }
+        lineas.clear()
+        val itemsBorrador = b.items
+        if (itemsBorrador.isNullOrEmpty()) {
+            lineas.add(LineaForm())
+        } else {
+            itemsBorrador.forEach { item ->
+                val pid = item.productoId
+                val enCatalogo = pid != null && vm.productos.any { it.id == pid }
+                lineas.add(
+                    LineaForm(
+                        productoId = if (enCatalogo) pid else null,
+                        nombreProducto = if (enCatalogo) {
+                            vm.productos.firstOrNull { it.id == pid }?.nombre
+                        } else {
+                            null
+                        },
+                        descripcion = item.descripcion.orEmpty(),
+                        cantidad = item.cantidad?.toString() ?: "1",
+                        precio = item.precioUnitario?.toString().orEmpty(),
+                        tasa = item.tasaItbis ?: 18,
+                        descuento = item.descuento?.takeIf { it > 0.0 }?.toString().orEmpty(),
+                    ),
+                )
+            }
+        }
+    }
 
     LaunchedEffect(buscadorClientes, mostrarClientes) {
         if (mostrarClientes) {
@@ -563,6 +675,11 @@ fun EmisionScreen(
 
     fun construirItems(): List<ItemReq> = lineas.map { it.aItemReq() }
 
+    /** Líneas con contenido real (para el borrador se guardan aunque falten datos). */
+    fun construirItemsBorrador(): List<ItemReq> = lineas
+        .filter { it.productoId != null || it.descripcion.isNotBlank() || it.precio.isNotBlank() }
+        .map { it.aItemReq() }
+
     fun construirCalcularReq(): CalcularReq = CalcularReq(
         tipoEcf = tipo,
         items = construirItems(),
@@ -577,6 +694,49 @@ fun EmisionScreen(
         }
         validarLineas(lineas)?.let { return it }
         return null
+    }
+
+    /** Guarda el formulario como borrador (nuevo o actualización del actual). */
+    fun guardarBorrador() {
+        val nombreActual = nombreBorrador.trim().ifBlank { null }
+        val nombre = nombreActual
+            ?: borradorId?.let { vm.borrador?.nombre?.trim()?.ifBlank { null } }
+            ?: "Borrador ${
+                java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault())
+                    .format(java.util.Date())
+            }"
+        val req = BorradorNuevoReq(
+            nombre = nombre,
+            tipoEcf = tipo,
+            clienteId = cliente?.id,
+            rncReceptor = rnc.trim().ifBlank { null },
+            razonSocialReceptor = razonSocial.trim().ifBlank { null },
+            direccionReceptor = direccionGuardada,
+            items = construirItemsBorrador(),
+            // Solo se envía la ubicación si el GPS ya se obtuvo antes (no se pide aquí).
+            latitud = vm.ubicacion?.latitud,
+            longitud = vm.ubicacion?.longitud,
+            notas = notas.trim().ifBlank { null },
+        )
+        vm.guardarBorrador(
+            id = borradorId,
+            req = req,
+            mensajeExito = if (borradorId == null) {
+                "Borrador guardado. Lo encuentras en Facturas → Borradores."
+            } else {
+                "Cambios guardados en el borrador."
+            },
+        )
+    }
+
+    // Un momento sin tocar «Guardar» tras el éxito, para evitar dobles toques.
+    val mensajeGuardado = vm.guardadoMensaje
+    LaunchedEffect(mensajeGuardado) {
+        if (mensajeGuardado != null) {
+            guardadoReciente = true
+            delay(2500)
+            guardadoReciente = false
+        }
     }
 
     fun iniciarEmision() {
@@ -608,10 +768,14 @@ fun EmisionScreen(
             onEmitida = onEmitida,
             onEmitirOtra = {
                 vm.reiniciar()
+                vm.limpiarMensajesGuardado()
                 tipo = "31"
                 cliente = null
                 rnc = ""
                 razonSocial = ""
+                direccionGuardada = null
+                notas = ""
+                nombreBorrador = ""
                 lineas.clear()
                 lineas.add(LineaForm())
                 errorForm = null
@@ -628,13 +792,50 @@ fun EmisionScreen(
             .verticalScroll(rememberScrollState())
             .padding(24.dp),
     ) {
-        Text("Emitir factura", style = MaterialTheme.typography.headlineSmall)
         Text(
-            "Los datos se validan antes de enviar a la DGII.",
+            text = if (borradorId != null) "Editar borrador" else "Emitir factura",
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        Text(
+            text = if (borradorId != null) {
+                vm.borrador?.nombre?.takeIf { it.isNotBlank() } ?: "Borrador sin nombre"
+            } else {
+                "Los datos se validan antes de enviar a la DGII."
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(16.dp))
+
+        // Estado de la carga/edición del borrador.
+        if (borradorId != null) {
+            when {
+                vm.cargandoBorrador && vm.borrador == null -> Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "Cargando borrador…",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+
+                vm.borrador == null && vm.errorBorrador != null -> ErrorEnLinea(
+                    error = vm.errorBorrador!!,
+                    onReintentar = { borradorId.let { vm.cargarBorrador(it) } },
+                )
+
+                vm.borrador != null -> Aviso(
+                    texto = "Editando borrador guardado" +
+                        (vm.borrador?.nombre?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: ""),
+                    tipo = AvisoTipo.INFO,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+        }
 
         errorForm?.let {
             Aviso(it, tipo = AvisoTipo.ERROR)
@@ -724,6 +925,17 @@ fun EmisionScreen(
         )
 
         Spacer(Modifier.height(8.dp))
+
+        if (borradorId == null) {
+            CampoTexto(
+                valor = nombreBorrador,
+                onCambio = { nombreBorrador = it },
+                etiqueta = "Nombre del borrador (opcional)",
+                ayuda = "Si lo dejas vacío se genera «Borrador dd/MM HH:mm».",
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -739,6 +951,24 @@ fun EmisionScreen(
                 modifier = Modifier.weight(1f),
                 habilitado = !vm.calculando,
             )
+            BotonPrincipal(
+                texto = if (borradorId == null) "Guardar como borrador" else "Guardar cambios",
+                onClick = { guardarBorrador() },
+                modifier = Modifier.weight(1f),
+                cargando = vm.guardando,
+                habilitado = !guardadoReciente &&
+                    !(borradorId != null && vm.cargandoBorrador),
+            )
+        }
+
+        val mensajeGuardadoLocal = vm.guardadoMensaje
+        if (mensajeGuardadoLocal != null) {
+            Spacer(Modifier.height(8.dp))
+            Aviso(texto = mensajeGuardadoLocal, tipo = AvisoTipo.EXITO)
+        }
+        vm.errorGuardado?.let {
+            Spacer(Modifier.height(8.dp))
+            ErrorEnLinea(error = it, onReintentar = { guardarBorrador() })
         }
 
         val errorCalculo = vm.errorCalculo
@@ -801,6 +1031,15 @@ fun EmisionScreen(
             Aviso(ubicacionError, tipo = AvisoTipo.ERROR)
         }
 
+        Spacer(Modifier.height(16.dp))
+        CampoTexto(
+            valor = notas,
+            onCambio = { notas = it },
+            etiqueta = "Notas (opcional)",
+            unaLinea = false,
+            maxLineas = 3,
+        )
+
         Spacer(Modifier.height(20.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BotonSecundario(
@@ -813,7 +1052,8 @@ fun EmisionScreen(
                 texto = "Emitir factura",
                 onClick = { iniciarEmision() },
                 modifier = Modifier.weight(1.4f),
-                cargando = vm.emitiendo || vm.ubicando,
+                cargando = vm.emitiendo || vm.ubicando ||
+                    (borradorId != null && vm.cargandoBorrador),
             )
         }
         Spacer(Modifier.height(24.dp))
@@ -861,6 +1101,7 @@ fun EmisionScreen(
                                             rnc = c.rnc ?: ""
                                             razonSocial = c.nombre ?: ""
                                         }
+                                        direccionGuardada = c.direccion ?: direccionGuardada
                                         mostrarClientes = false
                                     },
                                     modifier = Modifier.fillMaxWidth(),

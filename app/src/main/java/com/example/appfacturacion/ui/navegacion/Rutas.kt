@@ -12,6 +12,7 @@ object Rutas {
     const val PRINCIPAL = "principal"
     const val PERFIL = "perfil"
     const val EMITIR = "emitir"
+    const val EMITIR_BORRADOR = "emitir_borrador/{borradorId}"
     const val FACTURA = "factura/{id}"
     const val NOTA_CREDITO = "nota_credito/{id}"
     const val CLIENTE = "cliente/{id}"
@@ -20,6 +21,7 @@ object Rutas {
     const val PREGUNTA = "pregunta/{id}"
 
     fun factura(id: String) = "factura/$id"
+    fun emitirBorrador(borradorId: String) = "emitir_borrador/$borradorId"
     fun notaCredito(id: String) = "nota_credito/$id"
     fun cliente(id: String?) = "cliente/${id ?: NUEVO}"
     fun producto(id: String?) = "producto/${id ?: NUEVO}"

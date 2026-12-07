@@ -137,6 +137,37 @@ interface ApiService {
     @POST("facturas/{id}/compartir")
     suspend fun compartirFactura(@Path("id") id: String, @Body req: CompartirReq = CompartirReq()): Response<CompartirResponse>
 
+    /* ============================ Borradores ============================ */
+
+    @GET("borradores")
+    suspend fun borradores(
+        @Query("pagina") pagina: Int = 1,
+        @Query("por_pagina") porPagina: Int = 20,
+    ): Response<ListaBorradoresResponse>
+
+    @POST("borradores")
+    suspend fun crearBorrador(@Body req: BorradorNuevoReq): Response<BorradorResponse>
+
+    @GET("borradores/{id}")
+    suspend fun borrador(@Path("id") id: String): Response<BorradorResponse>
+
+    @PUT("borradores/{id}")
+    suspend fun actualizarBorrador(@Path("id") id: String, @Body req: BorradorNuevoReq): Response<BorradorResponse>
+
+    @DELETE("borradores/{id}")
+    suspend fun eliminarBorrador(@Path("id") id: String): Response<MensajeResponse>
+
+    /** Emite el borrador como factura; si DGII lo rechaza, el borrador se conserva. */
+    @POST("borradores/{id}/emitir")
+    suspend fun emitirBorrador(
+        @Path("id") id: String,
+        @Body req: EmitirBorradorReq = EmitirBorradorReq(),
+    ): Response<FacturaResponse>
+
+    /** PDF de proforma (sin valor fiscal) del borrador. */
+    @GET("borradores/{id}/pdf")
+    suspend fun borradorPdf(@Path("id") id: String): Response<ResponseBody>
+
     /* =========================== Dashboard =========================== */
 
     @GET("estadisticas")
@@ -152,6 +183,14 @@ interface ApiService {
         @Path("nombre") nombre: String,
         @Query("provincia") provincia: String? = null,
     ): Response<CatalogoResponse>
+
+    /** Tasas de cambio referenciales contra el peso dominicano (con conversión opcional). */
+    @GET("tasas")
+    suspend fun tasas(
+        @Query("monto") monto: Double? = null,
+        @Query("de") de: String? = null,
+        @Query("a") a: String? = null,
+    ): Response<TasasResponse>
 
     @GET("rnc/{rnc}")
     suspend fun consultarRnc(@Path("rnc") rnc: String): Response<ContribuyenteResponse>

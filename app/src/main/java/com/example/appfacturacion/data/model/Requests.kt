@@ -108,3 +108,25 @@ data class PreguntaReq(
 data class RespuestaReq(
     @SerializedName("contenido") val contenido: String,
 )
+
+/** Borrador: mismos campos que una factura, todos opcionales (se guarda incompleto). */
+data class BorradorNuevoReq(
+    @SerializedName("nombre") val nombre: String? = null,
+    @SerializedName("tipo_ecf") val tipoEcf: String? = null,
+    @SerializedName("cliente_id") val clienteId: String? = null,
+    @SerializedName("rnc_receptor") val rncReceptor: String? = null,
+    @SerializedName("razon_social_receptor") val razonSocialReceptor: String? = null,
+    @SerializedName("direccion_receptor") val direccionReceptor: String? = null,
+    @SerializedName("items") val items: List<ItemReq>? = null,
+    @SerializedName("latitud") val latitud: Double? = null,
+    @SerializedName("longitud") val longitud: Double? = null,
+    @SerializedName("tipo_pago") val tipoPago: Int? = null,
+    @SerializedName("forma_pago") val formaPago: Int? = null,
+    @SerializedName("notas") val notas: String? = null,
+)
+
+/** Al emitir un borrador, la ubicación del momento tiene prioridad sobre la guardada. */
+data class EmitirBorradorReq(
+    @SerializedName("latitud") val latitud: Double? = null,
+    @SerializedName("longitud") val longitud: Double? = null,
+)
