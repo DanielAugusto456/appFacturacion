@@ -11,6 +11,7 @@ object Rutas {
     // App autenticada
     const val PRINCIPAL = "principal"
     const val PERFIL = "perfil"
+    const val EMPRESA = "empresa"
     const val EMITIR = "emitir"
     const val EMITIR_BORRADOR = "emitir_borrador/{borradorId}"
     const val FACTURA = "factura/{id}"

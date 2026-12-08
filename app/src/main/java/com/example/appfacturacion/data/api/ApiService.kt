@@ -179,6 +179,33 @@ interface ApiService {
         @Query("hasta") hasta: String? = null,
     ): Response<EstadisticasResponse>
 
+    /* =========================== Mi empresa =========================== */
+
+    /** Lo que se imprime en las facturas y proformas (logo incluido). */
+    @GET("empresa")
+    suspend fun miEmpresa(): Response<EmpresaResponse>
+
+    /** Guarda los datos de la empresa (parcial: solo cambia lo que se envía). */
+    @PUT("empresa")
+    suspend fun guardarEmpresa(@Body req: EmpresaReq): Response<EmpresaGuardadaResponse>
+
+    /**
+     * Sube el logo que se imprime en el encabezado. Sin logo propio el servidor
+     * usa el por defecto (una carita triste), así que esta llamada es la que
+     * elimina esa carita de los PDF.
+     */
+    @Multipart
+    @POST("empresa/logo")
+    suspend fun subirLogoEmpresa(@Part logo: MultipartBody.Part): Response<LogoResponse>
+
+    /** Quita el logo propio y vuelve al logo por defecto. */
+    @DELETE("empresa/logo")
+    suspend fun eliminarLogoEmpresa(): Response<MensajeResponse>
+
+    /** Restablece los datos de la empresa (el logo se conserva). */
+    @DELETE("empresa")
+    suspend fun restablecerEmpresa(): Response<MensajeResponse>
+
     /* ====================== Catálogos y consultas ====================== */
 
     @GET("catalogos/{nombre}")

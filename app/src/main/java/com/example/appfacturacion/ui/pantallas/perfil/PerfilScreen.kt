@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -128,6 +129,7 @@ fun PerfilScreen(
     onVolver: () -> Unit,
     onCambiarClave: () -> Unit,
     onCerrarSesion: () -> Unit,
+    onMiEmpresa: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val grafo = com.example.appfacturacion.ui.LocalGrafo.current
@@ -177,10 +179,15 @@ fun PerfilScreen(
                         .clip(CircleShape),
                 )
             } else {
+                // Placeholder con la foto del usuario (no confundir con el logo
+                // de la app que se muestra en la pantalla de login).
                 Image(
-                    painter = painterResource(R.drawable.ic_logo_app),
+                    painter = painterResource(R.drawable.ic_foto_perfil_default),
                     contentDescription = "Sin foto de perfil",
-                    modifier = Modifier.size(112.dp),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(112.dp)
+                        .clip(CircleShape),
                 )
             }
             if (vm.cargando) {
@@ -245,6 +252,15 @@ fun PerfilScreen(
 
         Spacer(Modifier.height(24.dp))
         HorizontalDivider()
+        ListItem(
+            headlineContent = { Text("Mi empresa") },
+            supportingContent = { Text("Datos y logo que se imprimen en tus facturas") },
+            leadingContent = { Icon(Icons.Outlined.Storefront, contentDescription = null) },
+            trailingContent = {
+                TextButton(onClick = onMiEmpresa) { Text("Abrir") }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
         ListItem(
             headlineContent = { Text("Cambiar clave") },
             leadingContent = { Icon(Icons.Filled.Lock, contentDescription = null) },

@@ -25,6 +25,16 @@ data class CambiarClaveReq(
     @SerializedName("nueva") val nueva: String,
 )
 
+/** Mi empresa: solo los campos a cambiar (PUT/PATCH parciales). Un `""` lo borra. */
+data class EmpresaReq(
+    @SerializedName("nombre") val nombre: String? = null,
+    @SerializedName("nombre_comercial") val nombreComercial: String? = null,
+    @SerializedName("direccion") val direccion: String? = null,
+    @SerializedName("telefono") val telefono: String? = null,
+    @SerializedName("correo") val correo: String? = null,
+    @SerializedName("sitio_web") val sitioWeb: String? = null,
+)
+
 data class ClienteReq(
     @SerializedName("nombre") val nombre: String,
     @SerializedName("rnc") val rnc: String? = null,

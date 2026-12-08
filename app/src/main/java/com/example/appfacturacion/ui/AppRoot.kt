@@ -25,6 +25,7 @@ import com.example.appfacturacion.ui.pantallas.facturas.EmisionScreen
 import com.example.appfacturacion.ui.pantallas.facturas.FacturaDetalleScreen
 import com.example.appfacturacion.ui.pantallas.facturas.FacturasScreen
 import com.example.appfacturacion.ui.pantallas.facturas.NotaCreditoScreen
+import com.example.appfacturacion.ui.pantallas.perfil.EmpresaScreen
 import com.example.appfacturacion.ui.pantallas.perfil.PerfilScreen
 import com.example.appfacturacion.ui.pantallas.principal.PrincipalScreen
 import com.example.appfacturacion.ui.pantallas.productos.ProductoFormScreen
@@ -101,7 +102,12 @@ fun AppRoot() {
                 onVolver = { nav.popBackStack() },
                 onCambiarClave = { nav.navigate(Rutas.CAMBIAR_CLAVE) },
                 onCerrarSesion = { nav.ir(Rutas.LOGIN) },
+                onMiEmpresa = { nav.navigate(Rutas.EMPRESA) },
             )
+        }
+
+        composable(Rutas.EMPRESA) {
+            EmpresaScreen(onVolver = { nav.popBackStack() })
         }
 
         composable(Rutas.EMITIR) {

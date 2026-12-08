@@ -57,6 +57,52 @@ data class FotoResponse(
     @SerializedName("alto") val alto: Int? = null,
 )
 
+/* ================================ Mi empresa ================================ */
+
+/**
+ * Lo que se imprime en el encabezado de facturas y proformas.
+ *
+ * Cuando `configurada` es `false` el servidor imprime el nombre y el correo del
+ * usuario, y si no hay logo propio usa el **logo por defecto** (una carita
+ * triste): por eso hay que configurar la empresa y subir un logo.
+ */
+data class MiEmpresaDto(
+    @SerializedName("configurada") val configurada: Boolean? = null,
+    @SerializedName("nombre") val nombre: String? = null,
+    @SerializedName("nombre_comercial") val nombreComercial: String? = null,
+    @SerializedName("direccion") val direccion: String? = null,
+    @SerializedName("telefono") val telefono: String? = null,
+    @SerializedName("correo") val correo: String? = null,
+    @SerializedName("sitio_web") val sitioWeb: String? = null,
+    /** RNC que se imprime (coincide con el XML firmado y el QR). */
+    @SerializedName("rnc_impreso") val rncImpreso: String? = null,
+    @SerializedName("logo_url") val logoUrl: String? = null,
+    @SerializedName("usa_logo_por_defecto") val usaLogoPorDefecto: Boolean? = null,
+    @SerializedName("logo_por_defecto_url") val logoPorDefectoUrl: String? = null,
+    @SerializedName("actualizado") val actualizado: String? = null,
+    @SerializedName("nota") val nota: String? = null,
+)
+
+data class EmpresaResponse(
+    @SerializedName("ok") val ok: Boolean? = null,
+    @SerializedName("empresa") val empresa: MiEmpresaDto? = null,
+)
+
+data class EmpresaGuardadaResponse(
+    @SerializedName("ok") val ok: Boolean? = null,
+    @SerializedName("mensaje") val mensaje: String? = null,
+    @SerializedName("empresa") val empresa: MiEmpresaDto? = null,
+)
+
+data class LogoResponse(
+    @SerializedName("ok") val ok: Boolean? = null,
+    @SerializedName("logo_url") val logoUrl: String? = null,
+    @SerializedName("ancho") val ancho: Int? = null,
+    @SerializedName("alto") val alto: Int? = null,
+    @SerializedName("bytes") val bytes: Int? = null,
+    @SerializedName("formato") val formato: String? = null,
+)
+
 /* ================================== Clientes ================================== */
 
 data class ClienteDto(
