@@ -119,13 +119,16 @@ interface ApiService {
     @GET("facturas/{id}/adjuntos")
     suspend fun adjuntos(@Path("id") id: String): Response<AdjuntosResponse>
 
+    // Los nombres de los campos van en Archivos.parteImagen/parteTexto (createFormData).
+    // Retrofit prohíbe poner nombre en @Part cuando el tipo ya es MultipartBody.Part:
+    // lo haría fallar antes de enviar la petición.
     @Multipart
     @POST("facturas/{id}/adjuntos")
     suspend fun subirAdjunto(
         @Path("id") id: String,
         @Part archivo: MultipartBody.Part,
-        @Part("categoria") categoria: MultipartBody.Part,
-        @Part("descripcion") descripcion: MultipartBody.Part?,
+        @Part categoria: MultipartBody.Part,
+        @Part descripcion: MultipartBody.Part?,
     ): Response<AdjuntoResponse>
 
     @DELETE("facturas/{id}/adjuntos/{adjuntoId}")

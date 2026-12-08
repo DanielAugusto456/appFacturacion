@@ -178,7 +178,7 @@ fun PerfilScreen(
                 )
             } else {
                 Image(
-                    painter = painterResource(R.mipmap.ic_launcher),
+                    painter = painterResource(R.drawable.ic_logo_app),
                     contentDescription = "Sin foto de perfil",
                     modifier = Modifier.size(112.dp),
                 )

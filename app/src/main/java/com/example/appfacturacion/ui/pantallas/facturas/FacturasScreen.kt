@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material3.AlertDialog
@@ -86,13 +87,51 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import kotlin.math.ceil
 
 private const val POR_PAGINA = 20
 private val TIPOS_ECF = listOf("31", "32", "33", "34", "44", "45")
+
+/**
+ * Base de las URLs de tiles de Esri (World Street Map). Gratis, sin clave de API.
+ */
+private const val URL_TILES_ESRI =
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/"
+
+/**
+ * Fuente de tiles del mapa.
+ *
+ * Se descartaron dos alternativas:
+ * - `tile.openstreetmap.org` devuelve **403 «access blocked, app is not following
+ *   the usage policy of openstreetmap»** (y a veces un tile en blanco) a las apps
+ *   que no cumplen su política de uso de tiles.
+ * - CARTO (`basemaps.cartocdn.com`) pasó a exigir **API key** y responde con un
+ *   tile de relleno «API KEY REQUIRED».
+ *
+ * Esri no requiere clave ni discrimina por User-Agent, y la API usa el orden
+ * `{z}/{y}/{x}` (no `{z}/{x}/{y}`), por eso se sobreescribe `getTileURLString`.
+ * La atribución obligatoria se muestra en pantalla.
+ */
+private val FUENTE_TILES = object : XYTileSource(
+    "Esri-WorldStreet",
+    0,
+    19,
+    256,
+    ".jpg",
+    arrayOf(URL_TILES_ESRI),
+    "© Esri, HERE, Garmin, FAO, NOAA, USGS, OpenStreetMap contributors",
+) {
+    override fun getTileURLString(pMapTileIndex: Long): String =
+        URL_TILES_ESRI +
+            MapTileIndex.getZoom(pMapTileIndex) + "/" +
+            MapTileIndex.getY(pMapTileIndex) + "/" +
+            MapTileIndex.getX(pMapTileIndex) + ".jpg"
+}
 
 private class FacturasViewModel(private val grafo: AppGraph) : ViewModel() {
 
@@ -650,11 +689,18 @@ private fun MapaFacturas(
 
     remember(contexto) {
         val configuracion = Configuration.getInstance()
-        configuracion.userAgentValue = contexto.packageName
+        // load() recalcula el User-Agent, así que va primero.
         configuracion.load(
             contexto,
             contexto.getSharedPreferences("osmdroid", Context.MODE_PRIVATE),
         )
+        // TileDownloader envía primero el User-Agent "normalizado" (paquete/versión)
+        // y después aplica las propiedades adicionales, que sobreescriben la
+        // cabecera: por eso se fija en ambos lugares para que siempre viaje el
+        // identificador estable de la app.
+        val userAgent = "AppFacturacionDGII/1.0 (com.example.appfacturacion)"
+        configuracion.userAgentValue = userAgent
+        configuracion.additionalHttpRequestProperties["User-Agent"] = userAgent
         true
     }
 
@@ -671,6 +717,7 @@ private fun MapaFacturas(
         androidx.compose.ui.viewinterop.AndroidView(
             factory = { ctx ->
                 MapView(ctx).apply {
+                    setTileSource(FUENTE_TILES)
                     setMultiTouchControls(true)
                     setBuiltInZoomControls(false)
                     controller.setZoom(12.0)
@@ -682,6 +729,21 @@ private fun MapaFacturas(
                 m.onDetach()
             },
             modifier = Modifier.fillMaxSize(),
+        )
+
+        // Atribución obligatoria de la licencia de los datos del mapa.
+        Text(
+            text = "© Esri, HERE, Garmin, FAO, NOAA, USGS, OpenStreetMap contributors",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(8.dp)
+                .background(
+                    MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                    RoundedCornerShape(4.dp),
+                )
+                .padding(horizontal = 6.dp, vertical = 2.dp),
         )
 
         LaunchedEffect(conUbicacion, mapa) {

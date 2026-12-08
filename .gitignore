@@ -21,3 +21,9 @@ keystore.properties
 *.apk
 *.aab
 *.ap_
+
+# Logs de crash del JVM (Gradle/daemon) y caché de IDE
+hs_err_pid*.log
+replay_pid*.log
+/.idea/
+/.kotlin/

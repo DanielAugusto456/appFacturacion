@@ -59,7 +59,7 @@ fun LoginScreen(
         verticalArrangement = Arrangement.Center,
     ) {
         Image(
-            painter = painterResource(R.mipmap.ic_launcher),
+            painter = painterResource(R.drawable.ic_logo_app),
             contentDescription = null,
             modifier = Modifier.size(84.dp),
         )
