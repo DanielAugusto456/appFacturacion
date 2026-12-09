@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -59,9 +61,11 @@ fun LoginScreen(
         verticalArrangement = Arrangement.Center,
     ) {
         Image(
-            painter = painterResource(R.drawable.ic_logo_app),
+            painter = painterResource(R.drawable.ic_foto_perfil_default),
             contentDescription = null,
-            modifier = Modifier.size(84.dp),
+            modifier = Modifier
+                .size(96.dp)
+                .clip(CircleShape),
         )
         Spacer(Modifier.height(8.dp))
         Text("Facturación e-CF", style = MaterialTheme.typography.headlineSmall)
